@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Notes Pro</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 AI Not Defteri</h1>
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙 Koyu Mod</button>
+        </div>
+        
+        <div class="form-group">
+            <input type="text" id="title" placeholder="Not başlığı girin...">
+            <textarea id="content" rows="4" placeholder="Anlatmaya başlayın..."></textarea>
+            <button onclick="notEkle()">Notu Kaydet ve AI ile Özetle</button>
+        </div>
+
+        <div id="notesList">
+            </div>
+    </div>
+
+    <script>
+        // Tema Kontrolü
+        function toggleTheme() {
+            const body = document.body;
+            const btn = document.getElementById('themeBtn');
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.removeAttribute('data-theme');
+                btn.innerText = '🌙 Koyu Mod';
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                btn.innerText = '☀️ Açık Mod';
+            }
+        }
+
+        async function notlariGetir() {
+            const response = await fetch('/notlar');
+            const data = await response.json();
+            const list = document.getElementById('notesList');
+            list.innerHTML = '';
+            
+            data.notlar.forEach(n => {
+                list.innerHTML += `
+                    <div class="note-card">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <h3 style="margin: 0;">${n.title}</h3>
+                            <button class="delete-btn" onclick="notSil(${n.id})">Sil</button>
+                        </div>
+                        <p style="margin-top: 15px;">${n.content}</p>
+                        <div class="ai-badge">
+                            <strong>✨ AI Özeti:</strong> ${n.ai_summary}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        async function notEkle() {
+            const titleInput = document.getElementById('title');
+            const contentInput = document.getElementById('content');
+            
+            if(!titleInput.value || !contentInput.value) return alert("Lütfen boş bırakmayın!");
+
+            await fetch(`/not-ekle?baslik=${encodeURIComponent(titleInput.value)}&icerik=${encodeURIComponent(contentInput.value)}`, {
+                method: 'POST'
+            });
+            
+            titleInput.value = '';
+            contentInput.value = '';
+            notlariGetir();
+        }
+
+        async function notSil(id) {
+            if(confirm('Bu not silinsin mi?')) {
+                await fetch(`/not-sil/${id}`, { method: 'DELETE' });
+                notlariGetir();
+            }
+        }
+
+        notlariGetir();
+    </script>
+</body>
+</html>
